@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>ViscoLab Pro - Versi Akurasi Fisika</title>
+    <style>
+        :root {
+            --primary: #2563eb; --accent: #f59e0b; --bg: #0f172a; --panel: #1e293b; --text: #f1f5f9;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { 
+            background: linear-gradient(135deg, var(--bg) 0%, #1e293b 100%); 
+            color: var(--text); 
+            min-height: 100vh; 
+            padding: 20px; 
+        }
+        
+        /* Navigation Tabs */
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .tab-btn {
+            padding: 12px 25px;
+            border-radius: 12px;
+            border: none;
+            background: var(--panel);
+            color: white;
+            cursor: pointer;
+            transition: 0.3s;
+            font-weight: bold;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .tab-btn.active { background: var(--primary); box-shadow: 0 0 15px rgba(37,99,235,0.5); }
+
+        .content-section { display: none; animation: fadeIn 0.5s; }
+        .content-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .header { 
+            text-align: center; 
+            margin-bottom: 30px; 
+            background: var(--panel); 
+            padding: 25px; 
+            border-radius: 25px; 
+            border: 3px solid var(--primary);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        
+        /* Layout Simulasi */
+        .main-container { 
+            display: grid; 
+            grid-template-columns: 380px 1fr 350px; 
+            gap: 25px; 
+            max-width: 1600px; 
+            margin: 0 auto; 
+        }
+        
+        .panel { 
+            background: rgba(30,41,59,0.9); 
+            padding: 25px; 
+            border-radius: 20px; 
+            border: 1px solid rgba(255,255,255,0.1);
+            height: fit-content;
+        }
+        
+        .sim-area { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 20px; 
+            align-items: center; 
+            padding: 30px; 
+            background: rgba(0,0,0,0.3); 
+            border-radius: 25px; 
+        }
+
+        #tube-container { 
+            width: 160px; 
+            height: 550px; 
+            border: 6px solid #cbd5e1; 
+            border-top: none; 
+            border-radius: 0 0 30px 30px; 
+            position: relative; 
+            background: rgba(255,255,255,0.03); 
+            overflow: hidden;
+        }
+        #ball { 
+            width: 28px; height: 28px; border-radius: 50%; 
+            position: absolute; left: 50%; transform: translateX(-50%); 
+            z-index: 20; top: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+        #fluid { 
+            position: absolute; bottom: 0; width: 100%; height: 450px; 
+            transition: background 0.5s; 
+        }
+        
+        .timer-big { 
+            font-size: 3.5rem; font-weight: bold; color: var(--accent);
+            background: rgba(15,23,42,0.8); padding: 20px 50px;
+            border-radius: 20px; border: 2px solid var(--primary);
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .live-data { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 100%; }
+        .data-item { background: rgba(255,255,255,0.05); padding: 15px; border-radius: 12px; text-align: center; }
+        .data-label { font-size: 0.8rem; color: #94a3b8; }
+        .data-value { font-size: 1.2rem; font-weight: bold; color: var(--accent); }
+
+        .btn { padding: 15px; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; transition: 0.3s; }
+        .btn-primary { background: linear-gradient(45deg, var(--primary), #1d4ed8); color: white; }
+        .btn-secondary { background: #475569; color: white; }
+        .btn:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+
+        input, select { width: 100%; padding: 12px; margin: 10px 0; border-radius: 10px; background: #0f172a; color: white; border: 1px solid #334155; }
+
+        /* Style Materi ala Buku Cetak */
+        .book-page {
+            background: #fff;
+            color: #333;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 60px;
+            border-radius: 5px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.5);
+            line-height: 1.6;
+            position: relative;
+        }
+        .book-page h2 { color: #1e293b; border-bottom: 2px solid #1e293b; padding-bottom: 10px; margin-bottom: 20px; }
+        .book-page h3 { margin-top: 25px; color: #2563eb; }
+        .formula-box {
+            background: #f8fafc;
+            border-left: 5px solid #2563eb;
+            padding: 20px;
+            margin: 20px 0;
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+            font-size: 1.2rem;
+            text-align: center;
+        }
+        .text-indent { text-indent: 40px; margin-bottom: 15px; text-align: justify;}
+
+        /* Quiz */
+        .quiz-card { background: var(--panel); padding: 25px; border-radius: 20px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.1); }
+        .quiz-option { 
+            display: block; width: 100%; text-align: left; padding: 12px; margin: 8px 0; 
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+            color: white; border-radius: 10px; cursor: pointer; transition: 0.2s;
+        }
+        .quiz-option:hover { background: var(--primary); }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid rgba(255,255,255,0.1); padding: 10px; text-align: center; font-size: 0.85rem; }
+        th { background: var(--primary); color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="nav-tabs">
+        <button class="tab-btn active" onclick="showTab('simulasi')">🎮 Simulasi Laboratorium</button>
+        <button class="tab-btn" onclick="showTab('materi')">📚 Buku Materi</button>
+        <button class="tab-btn" onclick="showTab('kuis')">📝 Uji Kompetensi</button>
+        <button class="tab-btn" onclick="showTab('tim')">👥 Tim Pengembang</button>
+    </div>
+
+    <!-- SECTION SIMULASI -->
+    <div id="simulasi" class="content-section active">
+        <div class="header">
+            <h1>🔬 <span style="color:white">Visco</span>Lab Pro</h1>
+            <p>Eksperimen Hukum Stokes, Gaya Apung, dan Viskositas Suhu</p>
+        </div>
+
+        <div class="main-container">
+            <!-- Parameter -->
+            <div class="panel">
+                <h3>⚙️ Kontrol Eksperimen</h3>
+                <label>🧪 Pilih Fluida:</label>
+                <select id="fluidType">
+                    <option value="1000,0.001,#3b82f6">💧 Air (η=0.001, ρ=1000)</option>
+                    <option value="900,0.15,#f59e0b">🛢️ Oli (η=0.15, ρ=900)</option>
+                    <option value="1420,10.0,#fbbf24">🍯 Madu (η=10.0, ρ=1420)</option>
+                    <option value="1350,5.0,#ef4444">🥤 Sirup (η=5.0, ρ=1350)</option>
+                    <option value="789,0.0012,#e2e8f0">🍸 Alkohol (η=0.0012, ρ=789)</option>
+                    <option value="1260,1.49,#10b981">🧪 Gliserin (η=1.49, ρ=1260)</option>
+                    <option value="1030,0.003,#f3f4f6">🥛 Susu (η=0.003, ρ=1030)</option>
+                    <option value="1080,2.0,#f1f5f9">🥛 Yogurt (η=2.0, ρ=1080)</option>
+                    <option value="832,0.08,#059669">⛽ Solar (η=0.08, ρ=832)</option>
+                    <option value="720,0.0006,#ef4444">⛽ Bensin (η=0.0006, ρ=720)</option>
+                </select>
+
+                <label>⚫ Pilih Benda:</label>
+                <select id="ballType">
+                    <option value="7800,#475569">🔴 Besi (ρ=7800)</option>
+                    <option value="700,#b45309">🌰 Kayu (ρ=700)</option>
+                    <option value="950,#cbd5e1">🔵 Plastik (ρ=950)</option>
+                    <option value="2700,#94a3b8">⚪ Aluminium (ρ=2700)</option>
+                    <option value="2500,#e2e8f0">🔹 Kaca (ρ=2500)</option>
+                </select>
+
+                <label>🌡️ Suhu Lingkungan: <b id="tempVal">25</b>°C</label>
+                <input type="range" id="tempRange" min="5" max="80" value="25">
+
+                <label>📏 Radius Benda (r): <b id="radiusVal">5</b> mm</label>
+                <input type="range" id="radiusRange" min="2" max="12" value="5">
+                
+                <button class="btn btn-primary" id="dropBtn">🚀 JATUHKAN BOLA</button>
+                <button class="btn btn-secondary" id="resetBtn">🔄 RESET POSISI</button>
+            </div>
+
+            <!-- Visual Area -->
+            <div class="sim-area">
+                <div id="tube-container">
+                    <div id="fluid"></div>
+                    <div id="ball"></div>
+                </div>
+                
+                <div class="timer-big" id="stopwatch">0.00 s</div>
+
+                <div class="live-data">
+                    <div class="data-item">
+                        <div class="data-label">Kecepatan (v)</div>
+                        <div class="data-value" id="liveV">0.000 m/s</div>
+                    </div>
+                    <div class="data-item">
+                        <div class="data-label">Gaya Stokes (Fs)</div>
+                        <div class="data-value" id="liveFs">0.0000 N</div>
+                    </div>
+                    <div class="data-item">
+                        <div class="data-label">V. Terminal (Vt)</div>
+                        <div class="data-value" id="liveVt">0.000 m/s</div>
+                    </div>
+                    <div class="data-item">
+                        <div class="data-label">Status Fisika</div>
+                        <div class="data-value" id="statusFisika" style="font-size:0.9rem">Siap</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Log Data -->
+            <div class="panel">
+                <h3>📊 Tabel Hasil Pengamatan</h3>
+                <div style="overflow-y: auto; max-height: 500px;">
+                    <table id="logTable">
+                        <thead>
+                            <tr>
+                                <th>Benda/Fluida</th>
+                                <th>Waktu (s)</th>
+                                <th>Vt (m/s)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logBody"></tbody>
+                    </table>
+                </div>
+                <div style="margin-top: 20px; font-size: 0.8rem; color: #94a3b8;">
+                    *Vt adalah kecepatan maksimum benda di dalam fluida.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECTION MATERI (Buku Cetak) -->
+    <div id="materi" class="content-section">
+        <div class="book-page">
+            <h2 style="text-align: center;"> VISKOSITAS </h2>
+            
+            <h3>A. Pengertian Viskositas</h3>
+            <p class="text-indent">Viskositas atau disebut juga kekentalan adalah tingkat ketahanan suatu fluida terhadap tegangan yang diterimanya. Viskositas itu disebabkan oleh adanya gaya kohesi antar partikel fluida. Dalam sistem SI, satuan viskositas dinyatakan dalam Pascal Second (Pa.s) atau Poise.</p>
+              <p class="text-indent">Gaya kohesi adalah gaya tarik antarpartikel sejenis. Semakin tinggi viskositas suatu fluida, semakin lama gerakan suatu benda di dalam fluida tersebut. Sebaliknya, semakin rendah viskositas fluida, semakin cepat gerakan suatu benda di dalam fluida.</p>
+              
+           <p class="text-indent"> Contoh, masukkan kelereng ke dalam oli dan air secara bersamaan. Kira-kira, kelereng mana yang akan sampai dasar terlebih dahulu? Pasti kelereng yang dimasukkan ke dalam air, kan?</p>
+
+            <h3>B. Faktor-Faktor yang Mempengaruhi Viskositas</h3>
+            <p class="text-indent">Viskositas fluida itu dipengaruhi oleh beberapa faktor, seperti suhu, tekanan, dan penambahan suatu gas.</p>
+            <p class="text-indent"><strong>Suhu:</strong>
+Suhu sangat berpengaruh pada tingkat kekentalan suatu fluida. Semakin tinggi suhu, semakin berkurang viskositas fluida. Artinya, suhu berbanding terbalik dengan viskositas. Contoh, oli akan menjadi lebih cair saat dipanaskan.</p>
+			 <p class="text-indent"><strong>Tekanan:</strong>
+Selain suhu, tekanan juga berpengaruh pada viskositas fluida. Namun, tekanan berbanding lurus dengan viskositas. Artinya, semakin besar tekanan pada fluida, semakin tinggi viskositasnya. Sebaliknya, semakin kecil tekanan pada fluida, semakin rendah viskositasnya.</p>
+			 <p class="text-indent"><strong>Penambahan:</strong>
+Penambahan gas juga mempengaruhi viskositas fluida. Dengan adanya penambahan gas, viskositas fluida akan naik.</p>
+			 <h3>C. Rumus Viskositas</h3>
+            <p class="text-indent">Masalah kekentalan atau viskositas ini telah dipelajari lebih detail dalam hukum Stokes. Hukum ini ditemukan oleh Sir George Stokes pada tahun 1845.</p>
+             <p class="text-indent">Menurut Stokes, <strong>jika suatu benda bergerak di dalam fluida kental dengan kelajuan v, maka benda tersebut akan mengalami gaya gesek dengan partikel fluida sebesar Fs. Nah, rumus Fs inilah yang kemudian disebut gaya Stokes.</strong></p>
+             <p class="text-indent">Besarnya gaya Stokes berbanding lurus dengan koefisien kekentalan fluida, jari-jari bola, dan kelajuan bendanya. Secara matematis, dirumuskan sebagai berikut.</p>
+
+            <div class="formula-box">Fs = 6 π η r v</div>
+            <p style="font-size: 0.9rem;">Keterangan:<br>η = Koefisien viskositas (Pa.s)<br>r = Jari-jari bola (m)<br>v = Kecepatan benda (m/s)</p>
+            
+				<p class="text-indent">Lalu, bagaimana jika koefisien viskositas fluida belum diketahui? Nah, untuk mencari koefisien viskositas, kamu bisa menggunakan rumus di bawah ini.</p>
+                <div class="formula-box">vt = [ 2 r² g (ρb - ρf) ] / 9η</div>
+                
+			<p class="text-indent"><strong>Keterangan Rumus</strong><br>η = koefisien viskositas (N.s/m2)<br>r = jari-jari bola (m)<br>g = percepatan gravitasi Bumi (m/s2)<br>v = kecepatan terminal bola (m/s)<br>ρb = massa jenis benda/bola (kg/m3)<br>ρf = massa jenis fluida (kg/m3)</p>
+			<p class="text-indent">Apa arti bola pada rumus di atas? Pada setiap percobaan, benda yang dimasukkan ke dalam fluida biasanya berbentuk bola, contohnya gotri. Itulah mengapa terdapat jari-jari bola (r) pada rumus tersebut. Lantas, bagaimana jika bentuk bendanya bukan bola? Nah, materi itu akan kamu pelajari di tingkat pendidikan yang lebih tinggi lagi, ya.</p>
+            
+    
+            <h3>D. Kondisi Statis Benda</h3>
+            <ul>
+                <li><b>Tenggelam:</b> Terjadi jika massa jenis benda (ρb) > massa jenis fluida (ρf).</li>
+                <li><b>Mengapung:</b> Terjadi jika ρb < ρf. Benda tidak akan mencapai dasar cairan.</li>
+                <li><b>Suhu:</b> Kenaikan suhu akan menurunkan koefisien viskositas zat cair, sehingga benda jatuh lebih cepat.</li>
+                 <h3>D. Penerapan Viskositas dalam Kehidupan Sehari-Hari</h3>
+            <p class="text-indent">Setiap jenis fluida memiliki tingkat kekentalan yang berbeda-beda, sehingga penarapannya juga pasti berbeda-beda. Adapun penerapan viskositas dalam kehidupan sehari-hari adalah sebagai berikut.</p>
+            <p class="text-indent"><STRONG>Oli sebagai Pelumas</STRONG>
+Oli merupakan zat pelumas yang biasa digunakan pada kendaraan bermotor. Dengan adanya pelumas inilah mesin motor bisa meminimalisir gesekan antara piston dan dinding silinder. Semakin lama digunakan, tingkat kekentalan oli akan berkurang. Jika oli tersebut kamu paksakan untuk bekerja, maka mesin kendaraanmu bisa berasap karena daya pelumas oli semakin berkurang seiring berkurangnya viskositas.</p>
+			<p class="text-indent"><STRONG>Minyak Goreng</STRONG>
+Jika dibandingkan dengan air, minyak goreng tentu memiliki tekstur yang lebih kental. Saat minyak kamu gunakan untuk memasak, pasti tingkat kekentalannya akan berkurang. Jika kekentalan minyak berkurang, maka daya pakainya juga tidak akan maksimal.</p>
+			<p class="text-indent"><strong>Air Mengalir Melalui Pipa</strong>Air tergolong fluida cair atau memiliki viskositas sangat rendah. Itulah mengapa, air mudah dialirkan melalui pipa, bahkan pipa yang ukurannya sempit. Coba bandingkan dengan oli, apakah bisa oli mengalir melalui pipa yang sangat sempit? Tentu saja bisa, namun butuh waktu yang cukup lama.</p>
+		
+            </ul>
+        </div>
+    </div>
+
+    <!-- SECTION KUIS -->
+    <div id="kuis" class="content-section">
+        <div class="header"><h1>📝 Uji Kompetensi Fisika</h1></div>
+        <div id="quizContainer" style="max-width:800px; margin:auto"></div>
+    </div>
+
+    <!-- SECTION TIM -->
+    <div id="tim" class="content-section">
+        <div class="header"><h1>👥 Tim Pengembang ViscoLab</h1></div>
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:20px; max-width:1100px; margin:auto">
+            <div class="panel" style="text-align:center"><h4>CESILIA SITANGGANG</h4><p>Tim Pengembang</p></div>
+            <div class="panel" style="text-align:center"><h4>KATHERINE CINDY</h4><p>Tim Pengembang</p></div>
+            <div class="panel" style="text-align:center"><h4>NOVIA</h4><p>Tim Pengembang</p></div>
+            <div class="panel" style="text-align:center"><h4>SEPTYA YULANDARI</h4><p>Tim Pengembang</p></div>
+            <div class="panel" style="text-align:center"><h4>VESONA C ROHANA SINAGA</h4><p>Tim Pengembangn</p></div>
+        </div>
+    </div>
+
+<script>
+    // --- NAVIGATION ---
+    function showTab(id) {
+        document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        event.currentTarget.classList.add('active');
+    }
+
+    // --- PHYSICS ENGINE ---
+    const ballEl = document.getElementById('ball');
+    const fluidEl = document.getElementById('fluid');
+    const g = 9.81;
+    const fluidTopY = 100; // px dari atas tube
+    
+    let y = 10, v = 0, elapsed = 0, isFalling = false, timerInterval;
+    let fluidRho, fluidEta, ballRho, ballRadius, fluidName, ballName;
+
+    function updateParams() {
+        const f = document.getElementById('fluidType').value.split(',');
+        fluidRho = parseFloat(f[0]);
+        const etaBase = parseFloat(f[1]);
+        fluidEl.style.background = f[2];
+        fluidName = document.getElementById('fluidType').options[document.getElementById('fluidType').selectedIndex].text.split(' ')[1];
+        
+        const temp = parseInt(document.getElementById('tempRange').value);
+        // Hukum Arrhenius sederhana untuk viskositas cairan
+        fluidEta = etaBase * Math.exp(-0.025 * (temp - 25)); 
+        
+        const b = document.getElementById('ballType').value.split(',');
+        ballRho = parseFloat(b[0]);
+        ballEl.style.background = b[1];
+        ballName = document.getElementById('ballType').options[document.getElementById('ballType').selectedIndex].text.split(' ')[1];
+        
+        ballRadius = parseFloat(document.getElementById('radiusRange').value) / 1000;
+        document.getElementById('tempVal').innerText = temp;
+        document.getElementById('radiusVal').innerText = (ballRadius*1000).toFixed(0);
+        
+        // Visualisasi ukuran bola
+        const size = Math.max(15, ballRadius * 3500);
+        ballEl.style.width = size + 'px';
+        ballEl.style.height = size + 'px';
+
+        // Hitung Vt Teoritis
+        const vt = (2 * Math.pow(ballRadius, 2) * g * (ballRho - fluidRho)) / (9 * fluidEta);
+        document.getElementById('liveVt').innerText = (vt > 0 ? vt.toFixed(3) : "0.000") + " m/s";
+
+        if(!isFalling) resetSim();
+    }
+
+    function resetSim() {
+        clearInterval(timerInterval);
+        isFalling = false;
+        y = 10; v = 0; elapsed = 0;
+        ballEl.style.top = '10px';
+        document.getElementById('stopwatch').innerText = '0.00 s';
+        document.getElementById('statusFisika').innerText = "Siap";
+        document.getElementById('liveV').innerText = "0.000 m/s";
+        document.getElementById('liveFs').innerText = "0.0000 N";
+        document.getElementById('dropBtn').disabled = false;
+        document.getElementById('dropBtn').innerText = "🚀 JATUHKAN BOLA";
+    }
+
+    function startPhysics() {
+        if (isFalling) return;
+        isFalling = true;
+        document.getElementById('dropBtn').disabled = true;
+        document.getElementById('dropBtn').innerText = "⏳ SEDANG BERJALAN...";
+        
+        let startTime = null;
+        const dt = 0.016; 
+
+        timerInterval = setInterval(() => {
+            const vol = (4/3) * Math.PI * Math.pow(ballRadius, 3);
+            const mass = ballRho * vol;
+            const W = mass * g;
+            
+            let Fa = 0, Fs = 0;
+
+            if (y >= fluidTopY) {
+                // Di dalam cairan
+                if (startTime === null) startTime = Date.now();
+                
+                // Jika benda lebih ringan (MENGAPUNG)
+                if (ballRho < fluidRho) {
+                    document.getElementById('statusFisika').innerText = "Mengapung (ρb < ρf)";
+                    clearInterval(timerInterval);
+                    isFalling = false;
+                    document.getElementById('dropBtn').innerText = "✅ MENGAPUNG";
+                    simpanLog("Mengapung");
+                    return;
+                }
+
+                Fa = fluidRho * g * vol;
+                Fs = 6 * Math.PI * fluidEta * ballRadius * v;
+                document.getElementById('statusFisika').innerText = "Dalam Fluida";
+                
+                elapsed = (Date.now() - startTime) / 1000;
+                document.getElementById('stopwatch').innerText = elapsed.toFixed(2) + " s";
+            } else {
+                document.getElementById('statusFisika').innerText = "Jatuh di Udara";
+            }
+
+            const Fnet = W - Fa - Fs;
+            const acceleration = Fnet / mass;
+            v += acceleration * dt;
+            
+            // Konversi m ke px (skala simulasi)
+            y += (v * 150 * dt); 
+
+            // Cek Batas Dasar
+            const tubeBottom = 550 - parseFloat(ballEl.style.height);
+            if (y >= tubeBottom) {
+                y = tubeBottom;
+                clearInterval(timerInterval);
+                isFalling = false;
+                document.getElementById('statusFisika').innerText = "Sampai Dasar";
+                document.getElementById('dropBtn').innerText = "✅ SELESAI";
+                simpanLog(elapsed.toFixed(2));
+            }
+
+            ballEl.style.top = y + "px";
+            document.getElementById('liveV').innerText = Math.max(0, v).toFixed(3) + " m/s";
+            document.getElementById('liveFs').innerText = Fs.toFixed(4) + " N";
+            
+        }, 16);
+    }
+
+    function simpanLog(timeVal) {
+        const tbody = document.getElementById('logBody');
+        const row = tbody.insertRow(0);
+        const vtLabel = document.getElementById('liveVt').innerText;
+        row.innerHTML = `<td>${ballName} dlm ${fluidName}</td><td>${timeVal} s</td><td>${vtLabel}</td>`;
+    }
+
+    // --- QUIZ DATA ---
+    const quizData = [
+        { q: "Apa yang terjadi pada viskositas oli jika suhunya dinaikkan?", a: ["Meningkat", "Menurun", "Tetap sama", "Menjadi padat"], c: 1 },
+        { q: "Benda akan mengapung dalam fluida jika...", a: ["ρ benda > ρ fluida", "ρ benda = ρ fluida", "ρ benda < ρ fluida", "Viskositas fluida nol"], c: 2 },
+        { q: "Kecepatan terminal tercapai ketika total gaya yang bekerja pada benda adalah...", a: ["Maksimal", "Sama dengan Gravitasi", "Nol", "Sangat besar"], c: 2 },
+        { q: "Manakah fluida berikut yang memiliki viskositas paling tinggi?", a: ["Air", "Bensin", "Madu", "Alkohol"], c: 2 },
+        { q: "Satuan koefisien viskositas dalam SI adalah...", a: ["Kg/m3", "Pascal Second (Pa.s)", "Newton", "Joule"], c: 1 },
+        { q: "Gaya yang menghambat gerak bola di dalam fluida disebut...", a: ["Gaya Archimedes", "Gaya Lorentz", "Gaya Stokes", "Gaya Normal"], c: 2 },
+        { q: "Jika jari-jari bola diperbesar, maka kecepatan terminalnya akan...", a: ["Bertambah", "Berkurang", "Tetap", "Menjadi nol"], c: 0 },
+        { q: "Mengapa besi jatuh lebih lambat di madu dibandingkan di air?", a: ["Karena madu lebih berat", "Karena madu lebih kental (η tinggi)", "Karena madu lebih manis", "Karena gravitasi di madu kecil"], c: 1 },
+        { q: "Alat untuk mengukur viskositas disebut...", a: ["Termometer", "Viskosimeter", "Barometer", "Hidrometer"], c: 1 },
+        { q: "Manakah yang merupakan massa jenis air?", a: ["800 kg/m3", "1000 kg/m3", "1350 kg/m3", "789 kg/m3"], c: 1 }
+    ];
+
+    function renderQuiz() {
+        const container = document.getElementById('quizContainer');
+        quizData.forEach((d, i) => {
+            const card = document.createElement('div');
+            card.className = 'quiz-card';
+            card.innerHTML = `<p style="font-weight:bold; margin-bottom:15px;">${i+1}. ${d.q}</p>`;
+            d.a.forEach((opt, j) => {
+                const b = document.createElement('button');
+                b.className = 'quiz-option';
+                b.innerText = opt;
+                b.onclick = () => {
+                    if(j === d.c) b.style.background = "#22c55e";
+                    else b.style.background = "#ef4444";
+                };
+                card.appendChild(b);
+            });
+            container.appendChild(card);
+        });
+    }
+
+    // --- INIT ---
+    document.getElementById('dropBtn').onclick = startPhysics;
+    document.getElementById('resetBtn').onclick = resetSim;
+    document.getElementById('fluidType').onchange = updateParams;
+    document.getElementById('ballkType').onchange = updateParams;
+    document.getElementById('tempRange').oninput = updateParams;
+    document.getElementById('radiusRange').oninput = updateParams;
+
+    updateParams();
+    renderQuiz();
+</script>
+</body>
+</html>
